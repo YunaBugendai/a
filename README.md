@@ -45,4 +45,14 @@ Install the resulting ViaBackwards build on a staging Paper server with ViaVersi
 
 ## Verification status and limitations
 
-The revised patch's unified-diff hunk counts were checked, but it has **not** been applied to a complete ViaBackwards checkout, compiled with Gradle, or tested against a live Paper server. This repository contains source code only, **not a compiled plugin JAR**. Do not install it on a live server yet. Some uncommon position-bearing packets (notably spatial sound and look-target variants) are not included. A 1.12.2 client can represent only 256 vertical blocks, so this mapping deliberately exposes the bottom 256 blocks; higher blocks are outside that client's visible range.
+**Build verified:** on 2026-12-01, GitHub Actions applied the patch to the pinned ViaBackwards source, ran `./gradlew build --no-daemon` successfully, and uploaded the resulting plugin artifact.
+
+- ViaBackwards version: `5.12.3`
+- Upstream source commit: `88ed476d021809a5e54b1d2450cf7727793fbd7b`
+- Build workflow: [successful GitHub Actions run](https://github.com/YunaBugendai/a/actions/runs/46606984727)
+- Artifact: `ViaBackwards-5.12.3.jar`
+- SHA-256: `8d896bbeca5d42f4c487ef53e813c072d7131f11ce68180e60f006f655edcf57`
+
+The JAR is compiled and its archive structure was checked. It has **not** yet been tested on a live Paper server with a 1.12.2 Forge client. Test it on a backup/staging server before replacing a live plugin. Keep the server's ViaVersion plugin installed; the generated ViaBackwards plugin declares ViaVersion as a required dependency.
+
+Some uncommon position-bearing packets (notably spatial sound and look-target variants) are not included. A 1.12.2 client can represent only 256 vertical blocks, so this mapping deliberately exposes the bottom 256 blocks; higher blocks are outside that client's visible range. Successful compilation is not proof of full runtime compatibility.
