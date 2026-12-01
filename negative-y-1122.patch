@@ -2,7 +2,7 @@ diff --git a/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_
 index d6ec147..aaaaaaaa 100644
 --- a/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/storage/ProtocolStorables1_17.java
 +++ b/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/storage/ProtocolStorables1_17.java
-@@ -22,7 +22,16 @@ public final class ProtocolStorables1_17 extends ProtocolStorablesBase {
+@@ -23,7 +23,16 @@ public final class ProtocolStorables1_17 extends ProtocolStorablesBase {
  
      private final PlayerLastCursorItem playerLastCursorItem = new PlayerLastCursorItem();
 +    private int legacy1122YOffset;
@@ -24,7 +24,7 @@ new file mode 100644
 index 0000000..1111111
 --- /dev/null
 +++ b/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/storage/Legacy1122Height.java
-@@ -0,0 +1,47 @@
+@@ -undefined,0 +undefined,47 @@
 +/*
 + * This file is part of ViaBackwards - https://github.com/ViaVersion/ViaBackwards
 + * Copyright (C) 2016-2026 ViaVersion and contributors
@@ -76,13 +76,13 @@ diff --git a/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_
 index 6ece94d..2222222 100644
 --- a/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/rewriter/BlockItemPacketRewriter1_17.java
 +++ b/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/rewriter/BlockItemPacketRewriter1_17.java
-@@ -39,3 +39,5 @@ import com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage.ProtocolStorables1_17;
+@@ -32,3 +32,5 @@ import com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage.ProtocolStorables1_17;
  import com.viaversion.viaversion.api.Via;
  import com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage.PlayerLastCursorItem;
  import com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage.ProtocolStorables1_17;
 +import com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage.Legacy1122Height;
 +import com.viaversion.viaversion.api.minecraft.BlockPosition;
-@@ -159,4 +161,7 @@ public final class BlockItemPacketRewriter1_17 extends BackwardsItemRewriter<Cli
+@@ -199,4 +201,7 @@ public final class BlockItemPacketRewriter1_17 extends BackwardsItemRewriter<Cli
                  map(Types.INT); // Particle count
                  handler(wrapper -> {
                      int id = wrapper.get(Types.INT, 0);
@@ -90,14 +90,14 @@ index 6ece94d..2222222 100644
 +                    int offset = Legacy1122Height.offset(wrapper.user(), protocol);
 +                    if (offset != 0) wrapper.set(Types.DOUBLE, 1, wrapper.get(Types.DOUBLE, 1) + offset);
                      if (id == 16) {
-@@ -180,4 +185,5 @@ public final class BlockItemPacketRewriter1_17 extends BackwardsItemRewriter<Cli
+@@ -236,4 +241,5 @@ public final class BlockItemPacketRewriter1_17 extends BackwardsItemRewriter<Cli
                  map(Types.BOOLEAN); // Trust edges
                  handler(wrapper -> {
                      EntityTracker tracker = wrapper.user().getEntityTracker(protocol);
 -                    int startFromSection = Math.max(0, -(tracker.currentMinY() >> 4));
 +                    int offset = Legacy1122Height.offset(wrapper.user(), protocol);
 +                    int startFromSection = offset != 0 ? 0 : Math.max(0, -(tracker.currentMinY() >> 4));
-@@ -245,18 +251,25 @@ public final class BlockItemPacketRewriter1_17 extends BackwardsItemRewriter<Cli
+@@ -310,18 +316,25 @@ public final class BlockItemPacketRewriter1_17 extends BackwardsItemRewriter<Cli
                  map(Types.BOOLEAN); // Suppress light updates
                  handler((wrapper) -> {
 -                    // Remove sections below y 0 and above 255
@@ -126,7 +126,7 @@ index 6ece94d..2222222 100644
                              record.setBlockId(protocol.getMappingData().getNewBlockStateId(record.getBlockId()));
                          }
                      }
-@@ -267,11 +280,18 @@ public final class BlockItemPacketRewriter1_17 extends BackwardsItemRewriter<Cli
+@@ -335,11 +348,18 @@ public final class BlockItemPacketRewriter1_17 extends BackwardsItemRewriter<Cli
                  map(Types.BLOCK_POSITION1_14);
                  map(Types.VAR_INT);
                  handler((wrapper) -> {
@@ -148,7 +148,7 @@ index 6ece94d..2222222 100644
 -                    if (ViaBackwards.getConfig().bedrockAtY0() && y == 0) {
 +                    if (ViaBackwards.getConfig().bedrockAtY0() && mappedY == 0) {
                          wrapper.set(Types.VAR_INT, 0, BEDROCK_BLOCK_STATE);
-@@ -299,6 +319,7 @@ public final class BlockItemPacketRewriter1_17 extends BackwardsItemRewriter<Cli
+@@ -357,6 +377,7 @@ public final class BlockItemPacketRewriter1_17 extends BackwardsItemRewriter<Cli
              Chunk chunk = wrapper.read(new ChunkType1_17(currentWorldSectionHeight));
              wrapper.write(ChunkType1_16_2.TYPE, chunk);
  
@@ -158,7 +158,7 @@ index 6ece94d..2222222 100644
 +            int offset = Legacy1122Height.offset(wrapper.user(), protocol);
 +            int startFromSection = offset != 0 ? 0 : Math.max(0, -(tracker.currentMinY() >> 4));
              chunk.setBiomeData(Arrays.copyOfRange(chunk.getBiomeData(), startFromSection * 64, (startFromSection * 64) + 1024));
-@@ -321,7 +342,7 @@ public final class BlockItemPacketRewriter1_17 extends BackwardsItemRewriter<Cli
+@@ -374,7 +395,7 @@ public final class BlockItemPacketRewriter1_17 extends BackwardsItemRewriter<Cli
                  }
  
                  int[] heightMapData = new int[256];
@@ -168,7 +168,7 @@ index 6ece94d..2222222 100644
 +                // Shift back to 0 based, then apply the per-client legacy offset.
 +                CompactArrayUtil.iterateCompactArrayWithPadding(bitsPerEntry, heightMapData.length, heightMap.getValue(), (i, v) -> heightMapData[i] = MathUtil.clamp(v + tracker.currentMinY() + offset, 0, 255));
                  heightMap.setValue(CompactArrayUtil.createCompactArrayWithPadding(9, heightMapData.length, i -> heightMapData[i]));
-@@ -343,17 +364,37 @@ public final class BlockItemPacketRewriter1_17 extends BackwardsItemRewriter<Cli
+@@ -397,17 +418,37 @@ public final class BlockItemPacketRewriter1_17 extends BackwardsItemRewriter<Cli
              chunk.getBlockEntities().removeIf(compound -> {
                  NumberTag tag = compound.getNumberTag("y");
                  if (tag == null) {
@@ -209,7 +209,7 @@ index 6ece94d..2222222 100644
 +                }
              }
          });
-@@ -359,11 +400,16 @@ public final class BlockItemPacketRewriter1_17 extends BackwardsItemRewriter<Cli
+@@ -416,11 +457,16 @@ public final class BlockItemPacketRewriter1_17 extends BackwardsItemRewriter<Cli
              @Override
              public void register() {
                  map(Types.VAR_INT);
@@ -232,13 +232,13 @@ diff --git a/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_
 index 0290d39..3333333 100644
 --- a/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/Protocol1_17To1_16_4.java
 +++ b/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/Protocol1_17To1_16_4.java
-@@ -25,3 +25,5 @@ import com.viaversion.viabackwards.protocol.v1_17to1_16_4.rewriter.EntityPacketRewriter1_17;
+@@ -26,3 +26,5 @@ import com.viaversion.viabackwards.protocol.v1_17to1_16_4.rewriter.EntityPacketRewriter1_17;
  import com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage.PlayerLastCursorItem;
  import com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage.ProtocolStorables1_17;
 +import com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage.Legacy1122Height;
  import com.viaversion.viaversion.connection.ProtocolStorablesBase;
 +import com.viaversion.viaversion.api.minecraft.BlockPosition;
-@@ -139,5 +141,132 @@
+@@ -185,5 +187,132 @@
                  handler(wrapper -> {
                      wrapper.write(Types.BOOLEAN, false); // Text filtering
                  });
@@ -371,7 +371,7 @@ index 0290d39..3333333 100644
 +                });
 +            }
 +        });
-@@ -151,5 +280,9 @@ public final class Protocol1_17To1_16_4 extends BackwardsProtocol<ClientboundPack
+@@ -136,5 +265,9 @@ public final class Protocol1_17To1_16_4 extends BackwardsProtocol<ClientboundPack
                  map(Types.FLOAT); // Z
                  map(Types.FLOAT); // Strength
                  handler(wrapper -> {
@@ -381,7 +381,7 @@ index 0290d39..3333333 100644
 +                    }
                      wrapper.write(Types.INT, wrapper.read(Types.VAR_INT)); // Collection length
                  });
-@@ -162,6 +295,11 @@ public final class Protocol1_17To1_16_4 extends BackwardsProtocol<ClientboundPack
+@@ -145,6 +278,11 @@ public final class Protocol1_17To1_16_4 extends BackwardsProtocol<ClientboundPack
              @Override
              public void register() {
                  map(Types.BLOCK_POSITION1_14);
@@ -393,7 +393,7 @@ index 0290d39..3333333 100644
 +                    }
                      // Angle (which Mojang just forgot to write to the buffer, lol)
                      wrapper.read(Types.FLOAT);
-@@ -270,4 +408,31 @@
+@@ -261,4 +399,31 @@
      public TagRewriter<ClientboundPackets1_17> getTagRewriter() {
          return tagRewriter;
      }
@@ -429,41 +429,26 @@ diff --git a/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_
 index 1e3020a..4444444 100644
 --- a/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/rewriter/EntityPacketRewriter1_17.java
 +++ b/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/rewriter/EntityPacketRewriter1_17.java
-@@ -22 +22,3 @@ import com.viaversion.viabackwards.api.rewriters.EntityRewriter;
+@@ -26 +26,3 @@ import com.viaversion.viabackwards.api.rewriters.EntityRewriter;
  import com.viaversion.viabackwards.protocol.v1_17to1_16_4.Protocol1_17To1_16_4;
 +import com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage.Legacy1122Height;
 +import com.viaversion.viaversion.api.protocol.packet.PacketWrapper;
-@@ -130,4 +132,29 @@
+@@ -138,13 +140,14 @@
+         protocol.registerClientbound(ClientboundPackets1_17.PLAYER_POSITION, new PacketHandlers() {
+             @Override
+             public void register() {
+                 map(Types.DOUBLE);
+                 map(Types.DOUBLE);
+                 map(Types.DOUBLE);
+                 map(Types.FLOAT);
+                 map(Types.FLOAT);
+                 map(Types.BYTE);
                  map(Types.VAR_INT);
-                 read(Types.BOOLEAN); // Dismount vehicle ¯\\_(ツ)_/¯
-+                handler(wrapper -> shiftClientboundY(wrapper));
+                 read(Types.BOOLEAN); // Dismount vehicle ¯\_(ツ)_/¯
              }
          });
-+
-+        // Absolute entity spawn/teleport coordinates. Relative movement packets need no offset.
-+        protocol.appendClientbound(ClientboundPackets1_17.ADD_ENTITY, wrapper -> shiftClientboundY(wrapper));
-+        protocol.appendClientbound(ClientboundPackets1_17.ADD_MOB, wrapper -> shiftClientboundY(wrapper));
-+        protocol.appendClientbound(ClientboundPackets1_17.ADD_PLAYER, wrapper -> shiftClientboundY(wrapper));
-+        protocol.appendClientbound(ClientboundPackets1_17.ADD_EXPERIENCE_ORB, wrapper -> shiftClientboundY(wrapper));
-+        protocol.appendClientbound(ClientboundPackets1_17.TELEPORT_ENTITY, wrapper -> shiftClientboundY(wrapper));
-+        protocol.appendClientbound(ClientboundPackets1_17.MOVE_VEHICLE, new PacketHandlers() {
-+            @Override
-+            public void register() {
-+                map(Types.DOUBLE); // X
-+                map(Types.DOUBLE); // Y
-+                map(Types.DOUBLE); // Z
-+                map(Types.FLOAT); // Yaw
-+                map(Types.FLOAT); // Pitch
 +                handler(wrapper -> shiftClientboundY(wrapper));
-+            }
-+        });
-+        protocol.appendClientbound(ClientboundPackets1_17.ADD_PAINTING, wrapper -> {
-+            int offset = legacyOffset(wrapper);
-+            if (offset != 0) {
-+                wrapper.set(Types.BLOCK_POSITION1_14, 0, Legacy1122Height.shift(wrapper.get(Types.BLOCK_POSITION1_14, 0), offset));
-+            }
-+        });
-@@ -155,6 +182,9 @@
+@@ -118,6 +121,9 @@
 -                    for (CompoundTag dimension : dimensions) {
 +                    boolean legacyClient = Legacy1122Height.isClient(wrapper.user());
 +                    CompoundTag currentDimension = wrapper.get(Types.NAMED_COMPOUND_TAG, 1);
@@ -476,17 +461,17 @@ index 1e3020a..4444444 100644
  
 -                    reduceExtendedHeight(wrapper.get(Types.NAMED_COMPOUND_TAG, 1), true);
 +                    reduceExtendedHeight(wrapper.get(Types.NAMED_COMPOUND_TAG, 1), true, legacyClient);
-@@ -190 +220,5 @@
+@@ -134 +140,5 @@
 -                handler(wrapper -> reduceExtendedHeight(wrapper.get(Types.NAMED_COMPOUND_TAG, 0), true));
 +                handler(wrapper -> {
 +                    CompoundTag dimension = wrapper.get(Types.NAMED_COMPOUND_TAG, 0);
 +                    Legacy1122Height.updateOffset(wrapper.user(), protocol, dimension.getNumberTag("min_y").asInt());
 +                    reduceExtendedHeight(dimension, true, Legacy1122Height.isClient(wrapper.user()));
 +                });
-@@ -260 +294 @@
+@@ -234 +244 @@
 -    private void reduceExtendedHeight(CompoundTag tag, boolean warn) {
 +    private void reduceExtendedHeight(CompoundTag tag, boolean warn, boolean legacyClient) {
-@@ -300,5 +334,19 @@
+@@ -244,5 +254,19 @@
              tag.putInt("height", Math.min(256, height.asInt()));
              tag.putInt("logical_height", Math.min(256, logicalHeight.asInt()));
 +            if (legacyClient && minY.asInt() < 0) {
