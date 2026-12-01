@@ -47,3 +47,11 @@ jobs:
       - name: Compile and test
         working-directory: viabackwards
         run: ./gradlew build --no-daemon
+
+      - name: Upload patched ViaBackwards plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: ViaBackwards-5.12.3-negative-y
+          path: viabackwards/build/libs/ViaBackwards-5.12.3.jar
+          if-no-files-found: error
+          retention-days: 30
