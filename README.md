@@ -18,13 +18,20 @@ This source patch adds a per-connection vertical coordinate remap in ViaBackward
 
 The patch targets the ViaBackwards source inspected on 2026-12-01 (upstream commit `88ed476d021809a5e54b1d2450cf7727793fbd7b`). It changes only source files in ViaBackwards.
 
-From that repository's root:
+From the ViaBackwards source root, first place these two files beside `gradlew`:
+
+- `negative-y-1122.patch`
+- `apply_compat_patch.py`
+
+Then run:
 
 ```bash
-git apply --check negative-y-1122.patch
-git apply negative-y-1122.patch
-./gradlew build
+python3 apply_compat_patch.py --check negative-y-1122.patch
+python3 apply_compat_patch.py negative-y-1122.patch
+./gradlew build --no-daemon
 ```
+
+The helper validates every old source context before changing anything. It intentionally avoids relying on zero-context `git apply` hunks, which can place insertions at the wrong end of a file.
 
 Install the resulting ViaBackwards build on a staging Paper server with ViaVersion + ViaBackwards first. Do not replace a live plugin until the tests pass.
 
