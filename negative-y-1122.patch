@@ -24,7 +24,7 @@ new file mode 100644
 index 0000000..1111111
 --- /dev/null
 +++ b/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/storage/Legacy1122Height.java
-@@ -undefined,0 +undefined,47 @@
+@@ -0,0 +1,47 @@
 +/*
 + * This file is part of ViaBackwards - https://github.com/ViaVersion/ViaBackwards
 + * Copyright (C) 2016-2026 ViaVersion and contributors
