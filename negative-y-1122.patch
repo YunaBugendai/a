@@ -1,9 +1,30 @@
+diff --git a/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/storage/ProtocolStorables1_17.java b/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/storage/ProtocolStorables1_17.java
+index d6ec147..aaaaaaaa 100644
+--- a/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/storage/ProtocolStorables1_17.java
++++ b/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/storage/ProtocolStorables1_17.java
+@@ -22,7 +22,16 @@ public final class ProtocolStorables1_17 extends ProtocolStorablesBase {
+ 
+     private final PlayerLastCursorItem playerLastCursorItem = new PlayerLastCursorItem();
++    private int legacy1122YOffset;
+ 
+     public PlayerLastCursorItem playerLastCursorItem() {
+         return playerLastCursorItem;
+     }
++
++    public int legacy1122YOffset() {
++        return legacy1122YOffset;
++    }
++
++    public void legacy1122YOffset(int offset) {
++        this.legacy1122YOffset = offset;
++    }
+ }
 diff --git a/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/storage/Legacy1122Height.java b/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/storage/Legacy1122Height.java
 new file mode 100644
 index 0000000..1111111
 --- /dev/null
 +++ b/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/storage/Legacy1122Height.java
-@@ -0,0 +1,36 @@
+@@ -0,0 +0,47 @@
 +/*
 + * This file is part of ViaBackwards - https://github.com/ViaVersion/ViaBackwards
 + * Copyright (C) 2016-2026 ViaVersion and contributors
@@ -15,13 +36,15 @@ index 0000000..1111111
 + */
 +package com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage;
 +
++import com.viaversion.viabackwards.protocol.v1_17to1_16_4.Protocol1_17To1_16_4;
++import com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage.ProtocolStorables1_17;
 +import com.viaversion.viaversion.api.connection.UserConnection;
 +import com.viaversion.viaversion.api.minecraft.BlockPosition;
 +import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
 +
 +/**
 + * Maps negative-height dimensions into the 0..255 range understood by a 1.12.2 client.
-+ * The offset is per connection and per dimension; non-1.12.2 clients are untouched.
++ * The offset is kept in per-connection protocol storage and reset on every dimension change.
 + */
 +public final class Legacy1122Height {
 +
@@ -32,8 +55,17 @@ index 0000000..1111111
 +        return user.getProtocolInfo().protocolVersion().equals(ProtocolVersion.v1_12_2);
 +    }
 +
-+    public static int offset(UserConnection user, int minY) {
-+        return isClient(user) && minY < 0 ? -minY : 0;
++    public static int offset(UserConnection user, Protocol1_17To1_16_4 protocol) {
++        if (!isClient(user)) {
++            return 0;
++        }
++        ProtocolStorables1_17 storables = user.storables(protocol);
++        return storables.legacy1122YOffset();
++    }
++
++    public static void updateOffset(UserConnection user, Protocol1_17To1_16_4 protocol, int minY) {
++        ProtocolStorables1_17 storables = user.storables(protocol);
++        storables.legacy1122YOffset(isClient(user) && minY < 0 ? -minY : 0);
 +    }
 +
 +    public static BlockPosition shift(BlockPosition position, int offset) {
@@ -55,7 +87,7 @@ index 6ece94d..2222222 100644
                  handler(wrapper -> {
                      int id = wrapper.get(Types.INT, 0);
 +                    EntityTracker tracker = wrapper.user().getEntityTracker(protocol);
-+                    int offset = Legacy1122Height.offset(wrapper.user(), tracker.currentMinY());
++                    int offset = Legacy1122Height.offset(wrapper.user(), protocol);
 +                    if (offset != 0) wrapper.set(Types.DOUBLE, 1, wrapper.get(Types.DOUBLE, 1) + offset);
                      if (id == 16) {
 @@ -180,4 +185,5 @@ public final class BlockItemPacketRewriter1_17 extends BackwardsItemRewriter<Cli
@@ -63,7 +95,7 @@ index 6ece94d..2222222 100644
                  handler(wrapper -> {
                      EntityTracker tracker = wrapper.user().getEntityTracker(protocol);
 -                    int startFromSection = Math.max(0, -(tracker.currentMinY() >> 4));
-+                    int offset = Legacy1122Height.offset(wrapper.user(), tracker.currentMinY());
++                    int offset = Legacy1122Height.offset(wrapper.user(), protocol);
 +                    int startFromSection = offset != 0 ? 0 : Math.max(0, -(tracker.currentMinY() >> 4));
 @@ -245,18 +251,25 @@ public final class BlockItemPacketRewriter1_17 extends BackwardsItemRewriter<Cli
                  map(Types.BOOLEAN); // Suppress light updates
@@ -74,7 +106,7 @@ index 6ece94d..2222222 100644
                      int chunkY = (int) (chunkPos << 44 >> 44);
 -                    if (chunkY < 0 || chunkY > 15) {
 +                    EntityTracker tracker = wrapper.user().getEntityTracker(protocol);
-+                    int offset = Legacy1122Height.offset(wrapper.user(), tracker.currentMinY());
++                    int offset = Legacy1122Height.offset(wrapper.user(), protocol);
 +                    int sectionOffset = offset >> 4;
 +                    int mappedChunkY = chunkY + sectionOffset;
 +                    if (mappedChunkY < 0 || mappedChunkY > 15) {
@@ -103,7 +135,7 @@ index 6ece94d..2222222 100644
 +                    BlockPosition position = wrapper.get(Types.BLOCK_POSITION1_14, 0);
 +                    int y = position.y();
 +                    EntityTracker tracker = wrapper.user().getEntityTracker(protocol);
-+                    int offset = Legacy1122Height.offset(wrapper.user(), tracker.currentMinY());
++                    int offset = Legacy1122Height.offset(wrapper.user(), protocol);
 +                    int mappedY = y + offset;
 +                    if (mappedY < 0 || mappedY > 255) {
                          wrapper.cancel();
@@ -123,7 +155,7 @@ index 6ece94d..2222222 100644
 -            // Cut sections
 -            int startFromSection = Math.max(0, -(tracker.currentMinY() >> 4));
 +            // Legacy 1.12.2 sees the bottom 16 sections, with the world's minY mapped to client y=0.
-+            int offset = Legacy1122Height.offset(wrapper.user(), tracker.currentMinY());
++            int offset = Legacy1122Height.offset(wrapper.user(), protocol);
 +            int startFromSection = offset != 0 ? 0 : Math.max(0, -(tracker.currentMinY() >> 4));
              chunk.setBiomeData(Arrays.copyOfRange(chunk.getBiomeData(), startFromSection * 64, (startFromSection * 64) + 1024));
 @@ -321,7 +342,7 @@ public final class BlockItemPacketRewriter1_17 extends BackwardsItemRewriter<Cli
@@ -164,7 +196,7 @@ index 6ece94d..2222222 100644
 +            CompoundTag blockEntity = wrapper.passthrough(Types.NAMED_COMPOUND_TAG);
 +            int y = position.y();
 +            EntityTracker tracker = wrapper.user().getEntityTracker(protocol);
-+            int offset = Legacy1122Height.offset(wrapper.user(), tracker.currentMinY());
++            int offset = Legacy1122Height.offset(wrapper.user(), protocol);
 +            if (y + offset < 0 || y + offset > 255 || (ViaBackwards.getConfig().bedrockAtY0() && y + offset == 0)) {
                  wrapper.cancel();
 +            } else if (offset != 0) {
@@ -187,7 +219,7 @@ index 6ece94d..2222222 100644
 +                    BlockPosition position = wrapper.passthrough(Types.BLOCK_POSITION1_14);
 +                    int y = position.y();
 +                    EntityTracker tracker = wrapper.user().getEntityTracker(protocol);
-+                    int offset = Legacy1122Height.offset(wrapper.user(), tracker.currentMinY());
++                    int offset = Legacy1122Height.offset(wrapper.user(), protocol);
 +                    if (y + offset < 0 || y + offset > 255 || (ViaBackwards.getConfig().bedrockAtY0() && y + offset == 0)) {
                          wrapper.cancel();
 +                    } else if (offset != 0) {
@@ -214,7 +246,7 @@ index 0290d39..3333333 100644
          });
 +
 +        // Player coordinates are shifted back before reaching the modern server.
-+        appendServerbound(ServerboundPackets1_17.MOVE_PLAYER_POS, new PacketHandlers() {
++        appendServerbound(ServerboundPackets1_16_2.MOVE_PLAYER_POS, new PacketHandlers() {
 +            @Override
 +            public void register() {
 +                map(Types.DOUBLE); // X
@@ -224,7 +256,7 @@ index 0290d39..3333333 100644
 +                handler(wrapper -> shiftServerboundY(wrapper, Types.DOUBLE));
 +            }
 +        });
-+        appendServerbound(ServerboundPackets1_17.MOVE_PLAYER_POS_ROT, new PacketHandlers() {
++        appendServerbound(ServerboundPackets1_16_2.MOVE_PLAYER_POS_ROT, new PacketHandlers() {
 +            @Override
 +            public void register() {
 +                map(Types.DOUBLE); // X
@@ -236,7 +268,7 @@ index 0290d39..3333333 100644
 +                handler(wrapper -> shiftServerboundY(wrapper, Types.DOUBLE));
 +            }
 +        });
-+        appendServerbound(ServerboundPackets1_17.MOVE_VEHICLE, new PacketHandlers() {
++        appendServerbound(ServerboundPackets1_16_2.MOVE_VEHICLE, new PacketHandlers() {
 +            @Override
 +            public void register() {
 +                map(Types.DOUBLE); // X
@@ -247,7 +279,7 @@ index 0290d39..3333333 100644
 +                handler(wrapper -> shiftServerboundY(wrapper, Types.DOUBLE));
 +            }
 +        });
-+        appendServerbound(ServerboundPackets1_17.PLAYER_ACTION, new PacketHandlers() {
++        appendServerbound(ServerboundPackets1_16_2.PLAYER_ACTION, new PacketHandlers() {
 +            @Override
 +            public void register() {
 +                map(Types.VAR_INT); // Action
@@ -256,7 +288,7 @@ index 0290d39..3333333 100644
 +                handler(Protocol1_17To1_16_4.this::shiftServerboundPosition);
 +            }
 +        });
-+        appendServerbound(ServerboundPackets1_17.USE_ITEM_ON, new PacketHandlers() {
++        appendServerbound(ServerboundPackets1_16_2.USE_ITEM_ON, new PacketHandlers() {
 +            @Override
 +            public void register() {
 +                map(Types.VAR_INT); // Hand
@@ -269,7 +301,7 @@ index 0290d39..3333333 100644
 +                handler(Protocol1_17To1_16_4.this::shiftServerboundPosition);
 +            }
 +        });
-+        appendServerbound(ServerboundPackets1_17.BLOCK_ENTITY_TAG_QUERY, new PacketHandlers() {
++        appendServerbound(ServerboundPackets1_16_2.BLOCK_ENTITY_TAG_QUERY, new PacketHandlers() {
 +            @Override
 +            public void register() {
 +                map(Types.VAR_INT); // Transaction id
@@ -277,7 +309,7 @@ index 0290d39..3333333 100644
 +                handler(Protocol1_17To1_16_4.this::shiftServerboundPosition);
 +            }
 +        });
-+        appendServerbound(ServerboundPackets1_17.SIGN_UPDATE, new PacketHandlers() {
++        appendServerbound(ServerboundPackets1_16_2.SIGN_UPDATE, new PacketHandlers() {
 +            @Override
 +            public void register() {
 +                map(Types.BLOCK_POSITION1_14); // Position
@@ -367,7 +399,7 @@ index 0290d39..3333333 100644
      }
 +
 +    private int legacyOffset(PacketWrapper wrapper) {
-+        return Legacy1122Height.offset(wrapper.user(), wrapper.user().getEntityTracker(this).currentMinY());
++        return Legacy1122Height.offset(wrapper.user(), this);
 +    }
 +
 +    private void shiftServerboundY(PacketWrapper wrapper, com.viaversion.viaversion.api.type.Type<Double> type) {
@@ -397,7 +429,7 @@ diff --git a/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_
 index 1e3020a..4444444 100644
 --- a/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/rewriter/EntityPacketRewriter1_17.java
 +++ b/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/rewriter/EntityPacketRewriter1_17.java
-@@ -22,1 +22,3 @@ import com.viaversion.viabackwards.api.rewriters.EntityRewriter;
+@@ -22 +22,3 @@ import com.viaversion.viabackwards.api.rewriters.EntityRewriter;
  import com.viaversion.viabackwards.protocol.v1_17to1_16_4.Protocol1_17To1_16_4;
 +import com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage.Legacy1122Height;
 +import com.viaversion.viaversion.api.protocol.packet.PacketWrapper;
@@ -431,9 +463,11 @@ index 1e3020a..4444444 100644
 +                wrapper.set(Types.BLOCK_POSITION1_14, 0, Legacy1122Height.shift(wrapper.get(Types.BLOCK_POSITION1_14, 0), offset));
 +            }
 +        });
-@@ -155,6 +182,7 @@
+@@ -155,6 +182,9 @@
 -                    for (CompoundTag dimension : dimensions) {
 +                    boolean legacyClient = Legacy1122Height.isClient(wrapper.user());
++                    CompoundTag currentDimension = wrapper.get(Types.NAMED_COMPOUND_TAG, 1);
++                    Legacy1122Height.updateOffset(wrapper.user(), protocol, currentDimension.getNumberTag("min_y").asInt());
 +                    for (CompoundTag dimension : dimensions) {
                          CompoundTag dimensionCompound = dimension.getCompoundTag("element");
 -                        reduceExtendedHeight(dimensionCompound, false);
@@ -442,13 +476,17 @@ index 1e3020a..4444444 100644
  
 -                    reduceExtendedHeight(wrapper.get(Types.NAMED_COMPOUND_TAG, 1), true);
 +                    reduceExtendedHeight(wrapper.get(Types.NAMED_COMPOUND_TAG, 1), true, legacyClient);
-@@ -190,1 +218,1 @@
+@@ -190 +220,5 @@
 -                handler(wrapper -> reduceExtendedHeight(wrapper.get(Types.NAMED_COMPOUND_TAG, 0), true));
-+                handler(wrapper -> reduceExtendedHeight(wrapper.get(Types.NAMED_COMPOUND_TAG, 0), true, Legacy1122Height.isClient(wrapper.user())));
-@@ -260,1 +288,1 @@
++                handler(wrapper -> {
++                    CompoundTag dimension = wrapper.get(Types.NAMED_COMPOUND_TAG, 0);
++                    Legacy1122Height.updateOffset(wrapper.user(), protocol, dimension.getNumberTag("min_y").asInt());
++                    reduceExtendedHeight(dimension, true, Legacy1122Height.isClient(wrapper.user()));
++                });
+@@ -260 +294 @@
 -    private void reduceExtendedHeight(CompoundTag tag, boolean warn) {
 +    private void reduceExtendedHeight(CompoundTag tag, boolean warn, boolean legacyClient) {
-@@ -300,5 +328,19 @@
+@@ -300,6 +334,20 @@
              tag.putInt("height", Math.min(256, height.asInt()));
              tag.putInt("logical_height", Math.min(256, logicalHeight.asInt()));
 +            if (legacyClient && minY.asInt() < 0) {
@@ -458,7 +496,7 @@ index 1e3020a..4444444 100644
      }
 +
 +    private int legacyOffset(PacketWrapper wrapper) {
-+        return Legacy1122Height.offset(wrapper.user(), wrapper.user().getEntityTracker(protocol).currentMinY());
++        return Legacy1122Height.offset(wrapper.user(), protocol);
 +    }
 +
 +    private void shiftClientboundY(PacketWrapper wrapper) {
