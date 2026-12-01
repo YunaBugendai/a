@@ -78,10 +78,7 @@ diff --git a/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_
 index 6ece94d..2222222 100644
 --- a/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/rewriter/BlockItemPacketRewriter1_17.java
 +++ b/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/rewriter/BlockItemPacketRewriter1_17.java
-@@ -32,3 +32,5 @@ import com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage.ProtocolStorables1_17;
- import com.viaversion.viaversion.api.Via;
- import com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage.PlayerLastCursorItem;
- import com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage.ProtocolStorables1_17;
+@@ -34,0 +35,2 @@ import com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage.ProtocolStorables1_17;
 +import com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage.Legacy1122Height;
 +import com.viaversion.viaversion.api.minecraft.BlockPosition;
 @@ -199,4 +201,7 @@ public final class BlockItemPacketRewriter1_17 extends BackwardsItemRewriter<Cli
@@ -235,11 +232,8 @@ diff --git a/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_
 index 0290d39..3333333 100644
 --- a/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/Protocol1_17To1_16_4.java
 +++ b/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/Protocol1_17To1_16_4.java
-@@ -26,3 +26,5 @@ import com.viaversion.viabackwards.protocol.v1_17to1_16_4.rewriter.EntityPacketRewriter1_17;
- import com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage.PlayerLastCursorItem;
- import com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage.ProtocolStorables1_17;
+@@ -27,0 +28,2 @@ import com.viaversion.viabackwards.protocol.v1_17to1_16_4.rewriter.EntityPacketRewriter1_17;
 +import com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage.Legacy1122Height;
- import com.viaversion.viaversion.connection.ProtocolStorablesBase;
 +import com.viaversion.viaversion.api.minecraft.BlockPosition;
 @@ -136,5 +138,9 @@ public final class Protocol1_17To1_16_4 extends BackwardsProtocol<ClientboundPack
                  map(Types.FLOAT); // Z
@@ -433,8 +427,7 @@ diff --git a/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_
 index 1e3020a..4444444 100644
 --- a/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/rewriter/EntityPacketRewriter1_17.java
 +++ b/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/rewriter/EntityPacketRewriter1_17.java
-@@ -26 +26,3 @@ import com.viaversion.viabackwards.api.rewriters.EntityRewriter;
- import com.viaversion.viabackwards.protocol.v1_17to1_16_4.Protocol1_17To1_16_4;
+@@ -26,0 +27,2 @@ import com.viaversion.viabackwards.api.rewriters.EntityRewriter;
 +import com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage.Legacy1122Height;
 +import com.viaversion.viaversion.api.protocol.packet.PacketWrapper;
 @@ -118,6 +120,9 @@
