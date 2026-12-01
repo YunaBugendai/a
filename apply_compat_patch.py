@@ -2,8 +2,8 @@
 """Apply the pinned ViaBackwards negative-Y patch with exact-context checks.
 
 Run from the root of a ViaBackwards checkout:
-    python3 apply_compat_patch.py --check negative-y-1122.patch
-    python3 apply_compat_patch.py negative-y-1122.patch
+    python3 ../apply_compat_patch.py --check ../negative-y-1122.patch
+    python3 ../apply_compat_patch.py ../negative-y-1122.patch
 """
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ class FilePatch:
 
 
 DIFF_RE = re.compile(r"^diff --git a/(.+) b/(.+)$")
-HUNK_RE = re.compile(r"^@@ -(\\d+)(?:,(\\d+))? \\+(\\d+)(?:,(\\d+))? @@(.*)$")
+HUNK_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$")
 
 
 def parse_patch(patch_text: str) -> list[FilePatch]:
@@ -93,14 +93,14 @@ def parse_patch(patch_text: str) -> list[FilePatch]:
                 line = lines[i]
                 if line == "":
                     break
-                if line.startswith("\\\\ No newline"):
+                if line.startswith("\\ No newline"):
                     i += 1
                     continue
                 body.append(line)
                 i += 1
 
             hunk = Hunk(old_start, old_count, new_count, body, suffix)
-            hunk.chunks()  # Validate counts before touching any files.
+            hunk.chunks()
             hunks.append(hunk)
 
             while i < len(lines) and lines[i] == "":
@@ -142,7 +142,7 @@ def apply_file_patch(root: Path, file_patch: FilePatch, dry_run: bool) -> None:
         print(f"{'[CHECK] ' if dry_run else ''}create {file_patch.path} ({len(created)} lines)")
         if not dry_run:
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text("\\n".join(created) + "\\n", encoding="utf-8")
+            target.write_text("\n".join(created) + "\n", encoding="utf-8")
         return
 
     if not target.is_file():
@@ -150,9 +150,8 @@ def apply_file_patch(root: Path, file_patch: FilePatch, dry_run: bool) -> None:
 
     original = target.read_text(encoding="utf-8").splitlines()
     updated = list(original)
-
-    # Apply from bottom to top so earlier line positions remain stable.
     resolved_hunks: list[tuple[int, list[str], list[str]]] = []
+
     for hunk in file_patch.hunks:
         old, new = hunk.chunks()
         if old:
@@ -166,11 +165,11 @@ def apply_file_patch(root: Path, file_patch: FilePatch, dry_run: bool) -> None:
             positions.sort(key=lambda pos: abs(pos - expected))
             if len(positions) > 1 and abs(positions[0] - expected) == abs(positions[1] - expected):
                 raise ValueError(
-                    f"Ambiguous old context in {file_patch.path} near line {hunk.old_start}: {positions[:5]}"
+                    f"Ambiguous old context in {file_patch.path} near line "
+                    f"{hunk.old_start}: {positions[:5]}"
                 )
             resolved_hunks.append((positions[0], old, new))
         else:
-            # A zero-length old range is an insertion after old_start existing lines.
             resolved_hunks.append((hunk.old_start, old, new))
 
     resolved_hunks.sort(key=lambda item: item[0], reverse=True)
@@ -185,7 +184,7 @@ def apply_file_patch(root: Path, file_patch: FilePatch, dry_run: bool) -> None:
 
     print(f"{'[CHECK] ' if dry_run else ''}update {file_patch.path} ({len(file_patch.hunks)} hunks)")
     if not dry_run:
-        target.write_text("\\n".join(updated) + "\\n", encoding="utf-8")
+        target.write_text("\n".join(updated) + "\n", encoding="utf-8")
 
 
 def main() -> int:
@@ -201,7 +200,6 @@ def main() -> int:
 
     try:
         patches = parse_patch(patch_path.read_text(encoding="utf-8"))
-        # First pass validates every file and all exact contexts without writing.
         for file_patch in patches:
             apply_file_patch(root, file_patch, dry_run=True)
         if args.check:
