@@ -39,7 +39,7 @@ jobs:
       - name: Apply patch
         working-directory: viabackwards
         run: |
-          git apply --check ../negative-y-1122.patch
+          git apply --verbose --check ../negative-y-1122.patch
           git apply ../negative-y-1122.patch
 
       - name: Compile and test
