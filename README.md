@@ -8,9 +8,15 @@ This source patch adds a per-connection vertical coordinate remap in ViaBackward
 - Chunk sections, light masks, heightmaps, block updates, block entities, player movement, entity absolute positions, digging, placement, sign edits, and common block-position effects are translated in both directions.
 - Other client versions are not shifted. Dimensions with `min_y=0` are not shifted.
 
+## Fixes included in the current patch
+
+- The Y offset is stored in `ProtocolStorables1_17` per connection, rather than recalculated from dimension metadata after that metadata has been rewritten.
+- The offset is captured from the original current-dimension `min_y` on login and refreshed on respawn, before the legacy dimension metadata is normalized.
+- Serverbound packet handlers use `ServerboundPackets1_16_2`, the incoming packet enum for this backwards protocol, rather than the 1.17 server-side enum.
+
 ## Source target
 
-The patch was authored against the ViaBackwards source inspected on 2026-12-01 (upstream commit `88ed476d021809a5e54b1d2450cf7727793fbd7b`). It changes only source files in ViaBackwards.
+The patch targets the ViaBackwards source inspected on 2026-12-01 (upstream commit `88ed476d021809a5e54b1d2450cf7727793fbd7b`). It changes only source files in ViaBackwards.
 
 From that repository's root:
 
@@ -32,4 +38,4 @@ Install the resulting ViaBackwards build on a staging Paper server with ViaVersi
 
 ## Verification status and limitations
 
-The unified diff parses (`git apply --numstat` succeeds). I could not apply it to a complete ViaBackwards checkout, run Gradle compilation, or test it against a live Paper server in this environment. Therefore this ZIP is **source code, not a compiled plugin JAR**, and the patch is not yet runtime-verified. Some uncommon position-bearing packets (notably spatial sound/look-target variants) are not included. The old client can only represent 256 vertical blocks, so this mapping deliberately exposes the bottom 256 blocks; higher blocks are outside that client's visible range.
+The revised patch's unified-diff hunk counts were checked, but it has **not** been applied to a complete ViaBackwards checkout, compiled with Gradle, or tested against a live Paper server. This repository contains source code only, **not a compiled plugin JAR**. Do not install it on a live server yet. Some uncommon position-bearing packets (notably spatial sound and look-target variants) are not included. A 1.12.2 client can represent only 256 vertical blocks, so this mapping deliberately exposes the bottom 256 blocks; higher blocks are outside that client's visible range.
