@@ -38,7 +38,13 @@ jobs:
       - name: Apply patch
         working-directory: viabackwards
         run: |
-          git apply --check ../negative-y-1122.patch
+          echo '--- Upstream import context ---'
+          sed -n '30,37l' common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/rewriter/BlockItemPacketRewriter1_17.java
+          echo '--- Patch import hunk ---'
+          sed -n '78,86l' ../negative-y-1122.patch
+          echo '--- Upstream blob ---'
+          git rev-parse HEAD:common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/rewriter/BlockItemPacketRewriter1_17.java
+          git apply --verbose --check ../negative-y-1122.patch
           git apply ../negative-y-1122.patch
 
       - name: Compile and test
