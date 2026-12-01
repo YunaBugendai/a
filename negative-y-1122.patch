@@ -24,7 +24,7 @@ new file mode 100644
 index 0000000..1111111
 --- /dev/null
 +++ b/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/storage/Legacy1122Height.java
-@@ -0,0 +0,47 @@
+@@ -0,0 +1,47 @@
 +/*
 + * This file is part of ViaBackwards - https://github.com/ViaVersion/ViaBackwards
 + * Copyright (C) 2016-2026 ViaVersion and contributors
@@ -486,7 +486,7 @@ index 1e3020a..4444444 100644
 @@ -260 +294 @@
 -    private void reduceExtendedHeight(CompoundTag tag, boolean warn) {
 +    private void reduceExtendedHeight(CompoundTag tag, boolean warn, boolean legacyClient) {
-@@ -300,6 +334,20 @@
+@@ -300,5 +334,19 @@
              tag.putInt("height", Math.min(256, height.asInt()));
              tag.putInt("logical_height", Math.min(256, logicalHeight.asInt()));
 +            if (legacyClient && minY.asInt() < 0) {
