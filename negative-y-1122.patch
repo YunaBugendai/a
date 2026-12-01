@@ -362,9 +362,9 @@ index 0290d39..3333333 100644
 +                    int eventId = wrapper.get(Types.INT, 0);
 +                    int data = wrapper.get(Types.INT, 1);
 +                    if (eventId == 1010) {
-+                        wrapper.set(Types.INT, 1, protocol.getMappingData().getNewItemId(data));
++                        wrapper.set(Types.INT, 1, getMappingData().getNewItemId(data));
 +                    } else if (eventId == 2001) {
-+                        wrapper.set(Types.INT, 1, protocol.getMappingData().getNewBlockStateId(data));
++                        wrapper.set(Types.INT, 1, getMappingData().getNewBlockStateId(data));
 +                    }
 +                });
 +            }
@@ -386,7 +386,7 @@ index 0290d39..3333333 100644
 +                handler(wrapper -> {
 +                    shiftClientboundPosition(wrapper);
 +                    wrapper.set(Types.VAR_INT, 0,
-+                        protocol.getMappingData().getNewBlockStateId(wrapper.get(Types.VAR_INT, 0)));
++                        getMappingData().getNewBlockStateId(wrapper.get(Types.VAR_INT, 0)));
 +                });
 +            }
 +        });
@@ -462,9 +462,9 @@ index 1e3020a..4444444 100644
                  map(Types.BYTE);
                  map(Types.VAR_INT);
                  read(Types.BOOLEAN); // Dismount vehicle ¯\_(ツ)_/¯
++                handler(wrapper -> shiftClientboundY(wrapper));
              }
          });
-+                handler(wrapper -> shiftClientboundY(wrapper));
 @@ -234 +244 @@
 -    private void reduceExtendedHeight(CompoundTag tag, boolean warn) {
 +    private void reduceExtendedHeight(CompoundTag tag, boolean warn, boolean legacyClient) {
