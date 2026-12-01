@@ -17,6 +17,7 @@ permissions:
 jobs:
   apply-and-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - name: Check out patch repository
         uses: actions/checkout@v4
@@ -38,33 +39,7 @@ jobs:
       - name: Apply patch
         working-directory: viabackwards
         run: |
-          echo '--- Upstream import context ---'
-          sed -n '30,37l' common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/rewriter/BlockItemPacketRewriter1_17.java
-          echo '--- Patch import hunk ---'
-          sed -n '78,86l' ../negative-y-1122.patch
-          echo '--- Upstream blob ---'
-          git rev-parse HEAD:common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/rewriter/BlockItemPacketRewriter1_17.java
-          python - <<'PY'
-          from pathlib import Path
-          source = Path("common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/rewriter/BlockItemPacketRewriter1_17.java").read_text().splitlines()
-          patch = Path("../negative-y-1122.patch").read_text().splitlines()
-          expected = ["import com.viaversion.viaversion.api.Via;", "import com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage.PlayerLastCursorItem;", "import com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage.ProtocolStorables1_17;"]
-          print("SOURCE_CONTEXT_MATCH:", source[31:34] == expected, repr(source[31:34]))
-          print("PATCH_CONTEXT:", repr([line[1:] for line in patch[79:82]]))
-          PY
-          cat > /tmp/import-only.patch <<'PATCH'
-          diff --git a/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/rewriter/BlockItemPacketRewriter1_17.java b/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/rewriter/BlockItemPacketRewriter1_17.java
-          --- a/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/rewriter/BlockItemPacketRewriter1_17.java
-          +++ b/common/src/main/java/com/viaversion/viabackwards/protocol/v1_17to1_16_4/rewriter/BlockItemPacketRewriter1_17.java
-          @@ -32,3 +32,5 @@
-           import com.viaversion.viaversion.api.Via;
-           import com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage.PlayerLastCursorItem;
-           import com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage.ProtocolStorables1_17;
-          +import com.viaversion.viabackwards.protocol.v1_17to1_16_4.storage.Legacy1122Height;
-          +import com.viaversion.viaversion.api.minecraft.BlockPosition;
-          PATCH
-          git apply --check /tmp/import-only.patch
-          git apply --verbose --check ../negative-y-1122.patch
+          git apply --check ../negative-y-1122.patch
           git apply ../negative-y-1122.patch
 
       - name: Compile and test
