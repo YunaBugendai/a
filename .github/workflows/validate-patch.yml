@@ -5,10 +5,12 @@ on:
     branches: [main]
     paths:
       - "negative-y-1122.patch"
+      - "apply_compat_patch.py"
       - ".github/workflows/validate-patch.yml"
   pull_request:
     paths:
       - "negative-y-1122.patch"
+      - "apply_compat_patch.py"
       - ".github/workflows/validate-patch.yml"
 
 permissions:
@@ -30,17 +32,17 @@ jobs:
           path: viabackwards
 
       - name: Set up Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
           cache: gradle
 
-      - name: Apply patch
+      - name: Validate and apply exact-context patch
         working-directory: viabackwards
         run: |
-          git apply --verbose --check ../negative-y-1122.patch
-          git apply ../negative-y-1122.patch
+          python3 ../apply_compat_patch.py --check ../negative-y-1122.patch
+          python3 ../apply_compat_patch.py ../negative-y-1122.patch
 
       - name: Compile and test
         working-directory: viabackwards
